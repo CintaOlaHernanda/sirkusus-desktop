@@ -27,6 +27,7 @@ import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 import model.Peserta;
 import dao.PesertaDAO;
+import report.ReportService;
 
 public class FormPeserta extends JFrame {
 
@@ -35,6 +36,7 @@ public class FormPeserta extends JFrame {
     private final Color warnaHeader = new Color(111, 78, 55);        // Cokelat Tua Klasik (Header atas)
     private final Color warnaSimpan = new Color(141, 110, 99);       // Cokelat Kayu untuk Tombol Simpan
     private final Color warnaReset = new Color(189, 154, 139);       // Cokelat Muda Abu untuk Tombol Reset
+    private final Color warnaCetak = new Color(121, 85, 72);        // Cokelat Hangat untuk Tombol Cetak
 
     private JPanel panelUtama;
     private JPanel panelHeader;
@@ -66,6 +68,7 @@ public class FormPeserta extends JFrame {
 
     private JButton btnSimpan; 
     private JButton btnReset;
+    private JButton btnCetak;
 
     public FormPeserta() {
         initComponents();
@@ -129,6 +132,7 @@ public class FormPeserta extends JFrame {
 
         btnSimpan = new JButton("Simpan ke Database");
         btnReset = new JButton("RESET");
+        btnCetak = new JButton("Cetak Laporan");
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setTitle("SIKURSUS Desktop - Form Data Peserta");
@@ -188,8 +192,18 @@ public class FormPeserta extends JFrame {
         btnReset.setBorder(BorderFactory.createEmptyBorder());
         btnReset.addActionListener(evt -> btnResetActionPerformed());
 
+        // Tombol Cetak Laporan Style
+        btnCetak.setBackground(warnaCetak);
+        btnCetak.setForeground(Color.WHITE);
+        btnCetak.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnCetak.setFocusPainted(false);
+        btnCetak.setPreferredSize(new Dimension(130, 32));
+        btnCetak.setBorder(BorderFactory.createEmptyBorder());
+        btnCetak.addActionListener(evt -> btnCetakActionPerformed());
+
         panelTombol.add(btnSimpan);
         panelTombol.add(btnReset);
+        panelTombol.add(btnCetak);
 
         // Mengatur Dimensi Input Field agar pas di layar laptop
         Dimension dimField = new Dimension(480, 30);
@@ -342,6 +356,10 @@ public class FormPeserta extends JFrame {
         if (jawab == JOptionPane.YES_OPTION) {
             clearForm();
         }
+    }
+
+    private void btnCetakActionPerformed() {
+        new ReportService().cetakLaporanPeserta();
     }
 
     public static void main(String[] args) {
