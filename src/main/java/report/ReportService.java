@@ -1,8 +1,11 @@
 package report;
 
+import config.Database;
 import java.io.InputStream;
 import java.sql.Connection;
-import java.sql.DriverManager;
+import java.sql.Date;
+import java.util.HashMap;
+import java.util.Map;
 import javax.swing.JOptionPane;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
@@ -10,25 +13,54 @@ import net.sf.jasperreports.view.JasperViewer;
 
 public class ReportService {
 
-    public void cetakLaporanPeserta() {
-        String url = "jdbc:mysql://localhost:3306/db_sikursus";
-        String user = "root";
-        String password = "";
-
-        try (Connection conn = DriverManager.getConnection(url, user, password);
-             InputStream reportStream = getClass().getResourceAsStream("/report/laporan_peserta.jasper")) {
+    public static void cetakPendaftaran(int idPendaftaran) {
+        try (Connection conn = Database.getConnection();
+             InputStream reportStream = ReportService.class.getResourceAsStream("/report/laporan_pendaftaran.jasper")) {
 
             if (reportStream == null) {
-                JOptionPane.showMessageDialog(null, "File /report/laporan_peserta.jasper tidak ditemukan!");
+                throw new IllegalStateException("File laporan_pendaftaran.jasper tidak ditemukan di /report/");
+            }
+
+            Map<String, Object> params = new HashMap<>();
+            params.put("P_ID_PENDAFTARAN", idPendaftaran);
+
+            JasperPrint print = JasperFillManager.fillReport(reportStream, params, conn);
+
+            if (print.getPages().isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Data laporan pendaftaran tidak ditemukan.");
                 return;
             }
 
-            JasperPrint jasperPrint = JasperFillManager.fillReport(reportStream, null, conn);
-            JasperViewer.viewReport(jasperPrint, false);
+            JasperViewer.viewReport(print, false);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(null, "Gagal mencetak laporan: " + ex.getMessage());
+        }
+    }
 
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(null, "Gagal mencetak laporan: " + e.getMessage());
-            e.printStackTrace();
+    public static void cetakPembayaran(Date tanggalAwal, Date tanggalAkhir) {
+        try (Connection conn = Database.getConnection();
+             InputStream reportStream = ReportService.class.getResourceAsStream("/report/laporan_pembayaran.jasper")) {
+
+            if (reportStream == null) {
+                throw new IllegalStateException("File laporan_pembayaran.jasper tidak ditemukan di /report/");
+            }
+
+            Map<String, Object> params = new HashMap<>();
+            params.put("P_TANGGAL_AWAL", tanggalAwal);
+            params.put("P_TANGGAL_AKHIR", tanggalAkhir);
+
+            JasperPrint print = JasperFillManager.fillReport(reportStream, params, conn);
+
+            if (print.getPages().isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Tidak ada transaksi pada rentang tanggal tersebut.");
+                return;
+            }
+
+            JasperViewer.viewReport(print, false);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(null, "Gagal mencetak laporan pembayaran: " + ex.getMessage());
         }
     }
 }

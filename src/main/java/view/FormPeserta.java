@@ -359,7 +359,26 @@ public class FormPeserta extends JFrame {
     }
 
     private void btnCetakActionPerformed() {
-        new ReportService().cetakLaporanPeserta();
+        String inputId = JOptionPane.showInputDialog(
+                this,
+                "Masukkan ID Pendaftaran yang ingin dicetak:",
+                "Cetak Laporan Pendaftaran",
+                JOptionPane.QUESTION_MESSAGE
+        );
+        if (inputId == null) {
+            return;
+        }
+        try {
+            int idPendaftaran = Integer.parseInt(inputId.trim());
+            ReportService.cetakPendaftaran(idPendaftaran);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "ID pendaftaran harus berupa angka.",
+                    "Input Tidak Valid",
+                    JOptionPane.WARNING_MESSAGE
+            );
+        }
     }
 
     public static void main(String[] args) {
