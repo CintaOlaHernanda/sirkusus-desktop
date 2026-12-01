@@ -1,333 +1,210 @@
 package view;
 
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.net.URL;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import model.User;
 import util.UserSession;
-import util.WindowManager;
 
 public class DashboardFrame extends JFrame {
 
-    // Component Declarations
-    private JLabel lblUser;
-    private JLabel lblRole;
-    private JLabel lblTitle;
-    private JLabel lblSubTitle;
-
-    // Menu Components
-    private JMenuBar menuBar;
-    private JMenu menuMaster;
-    private JMenu menuTransaksi;
-    private JMenu menuLaporan;
-    private JMenu menuKeluar;
-
-    private JMenuItem miPeserta;
-    private JMenuItem miInstruktur;
-    private JMenuItem miKursus;
-    private JMenuItem miKelas;
-
-    private JMenuItem miPendaftaran;
-    private JMenuItem miPembayaran;
-
-    private JMenuItem miLaporanPeserta;
-    private JMenuItem miLaporanPendaftaran;
-
-    private JMenuItem miLogout;
-    private JMenuItem miTutup;
-
-    // Popup Menu
-    private JPopupMenu popupDashboard;
-    private JMenuItem miTentang;
-    private JMenuItem miRefresh;
-
-    // Custom Color Palette (Tema Biru Putih / Navy)
-    private static final Color COLOR_NAVY = new Color(26, 36, 66);
-    private static final Color COLOR_SOFT_BLUE = new Color(224, 235, 248);
-    private static final Color COLOR_LIGHT_YELLOW = new Color(254, 243, 199);
-    private static final Color COLOR_WHITE = Color.WHITE;
-    private static final Color COLOR_TEXT_MUTED = new Color(100, 116, 139);
+    private static final Color BG_BROWN_SOFT = new Color(239, 231, 222);
+    private static final Color CARD_BROWN = new Color(248, 243, 237);
+    private static final Color BANNER_BROWN = new Color(111, 78, 55);
+    private static final Color TEXT_ESPRESSO = new Color(45, 29, 18);
+    private static final Color TEXT_MOCHA = new Color(115, 92, 74);
+    private static final Color BORDER_BROWN = new Color(196, 172, 150);
 
     public DashboardFrame() {
+        if (!UserSession.isLoggedIn()) {
+            JOptionPane.showMessageDialog(this,
+                    "Silakan login terlebih dahulu.",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE);
+            SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
+            dispose();
+            return;
+        }
+
         initComponents();
         setLocationRelativeTo(null);
-        applySession();
     }
 
     private void initComponents() {
         setTitle("Dashboard - SIKURSUS Desktop");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(900, 600);
-        setMinimumSize(new Dimension(800, 500));
+        setSize(920, 620);
 
-        // Fonts
-        Font fontTitle = new Font("Poppins", Font.BOLD, 22);
-        Font fontSubtitle = new Font("Poppins", Font.PLAIN, 12);
-        Font fontLabelBold = new Font("Poppins", Font.BOLD, 13);
-        Font fontLabelPlain = new Font("Poppins", Font.PLAIN, 13);
-        Font fontMenu = new Font("Poppins", Font.PLAIN, 13);
+        setJMenuBar(buildMenuBar());
 
-        // --- MENU BAR ---
-        menuBar = new JMenuBar();
-        menuBar.setBackground(COLOR_NAVY);
-        menuBar.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(BG_BROWN_SOFT);
+        setContentPane(root);
 
-        UIManager.put("Menu.font", fontMenu);
-        UIManager.put("MenuItem.font", fontMenu);
-        UIManager.put("Menu.foreground", COLOR_WHITE);
+        // Banner Cokelat Atas
+        JPanel bannerPanel = new JPanel(new BorderLayout());
+        bannerPanel.setBackground(BANNER_BROWN);
+        bannerPanel.setBorder(new EmptyBorder(14, 24, 14, 24));
 
-        // Menu Master
-        menuMaster = new JMenu("Master");
-        miPeserta = new JMenuItem("Peserta");
-        miInstruktur = new JMenuItem("Instruktur");
-        miKursus = new JMenuItem("Kursus");
-        miKelas = new JMenuItem("Kelas");
+        JLabel lblBrand = new JLabel("SIKURSUS Desktop");
+        lblBrand.setFont(new Font("SansSerif", Font.BOLD, 24));
+        lblBrand.setForeground(Color.WHITE);
 
-        miPeserta.setIcon(loadIcon("peserta.png"));
-        miInstruktur.setIcon(loadIcon("instruktur.png"));
-        miKursus.setIcon(loadIcon("kursus.png"));
-        miKelas.setIcon(loadIcon("kelas.png"));
+        String username = nvl(UserSession.getUsername(), "-");
+        String role = nvl(UserSession.getRole(), "-");
 
-        miPeserta.addActionListener(this::miPesertaActionPerformed);
-        miInstruktur.addActionListener(this::miInstrukturActionPerformed);
-        miKursus.addActionListener(this::miKursusActionPerformed);
-        miKelas.addActionListener(this::miKelasActionPerformed);
+        JPanel infoPanel = new JPanel(new GridLayout(2, 1, 0, 2));
+        infoPanel.setOpaque(false);
 
-        menuMaster.add(miPeserta);
-        menuMaster.add(miInstruktur);
-        menuMaster.add(miKursus);
-        menuMaster.add(miKelas);
+        JLabel lblUser = new JLabel("User: " + username, SwingConstants.RIGHT);
+        lblUser.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblUser.setForeground(new Color(243, 232, 220));
 
-        // Menu Transaksi
-        menuTransaksi = new JMenu("Transaksi");
-        miPendaftaran = new JMenuItem("Pendaftaran");
-        miPembayaran = new JMenuItem("Pembayaran");
+        JLabel lblRole = new JLabel("Role: " + role, SwingConstants.RIGHT);
+        lblRole.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblRole.setForeground(new Color(243, 232, 220));
 
-        miPendaftaran.addActionListener(this::miPendaftaranActionPerformed);
-        miPembayaran.addActionListener(this::miPembayaranActionPerformed);
+        infoPanel.add(lblUser);
+        infoPanel.add(lblRole);
 
-        menuTransaksi.add(miPendaftaran);
-        menuTransaksi.add(miPembayaran);
+        bannerPanel.add(lblBrand, BorderLayout.WEST);
+        bannerPanel.add(infoPanel, BorderLayout.EAST);
+        root.add(bannerPanel, BorderLayout.NORTH);
 
-        // Menu Laporan
-        menuLaporan = new JMenu("Laporan");
-        miLaporanPeserta = new JMenuItem("Laporan Peserta");
-        miLaporanPendaftaran = new JMenuItem("Laporan Pendaftaran");
+        // Area Konten Tengah
+        JPanel outerContent = new JPanel(new BorderLayout());
+        outerContent.setBackground(BG_BROWN_SOFT);
+        outerContent.setBorder(new EmptyBorder(20, 22, 22, 22));
 
-        miLaporanPeserta.addActionListener(this::miLaporanPesertaActionPerformed);
-        miLaporanPendaftaran.addActionListener(this::miLaporanPendaftaranActionPerformed);
+        JPanel welcomeCard = new JPanel(new GridBagLayout());
+        welcomeCard.setBackground(CARD_BROWN);
+        welcomeCard.setBorder(BorderFactory.createLineBorder(BORDER_BROWN, 1));
 
-        menuLaporan.add(miLaporanPeserta);
-        menuLaporan.add(miLaporanPendaftaran);
+        JPanel textStack = new JPanel();
+        textStack.setLayout(new BoxLayout(textStack, BoxLayout.Y_AXIS));
+        textStack.setOpaque(false);
 
-        // Menu Keluar
-        menuKeluar = new JMenu("Keluar");
-        miLogout = new JMenuItem("Logout");
-        miTutup = new JMenuItem("Tutup Aplikasi");
+        JLabel lblWelcome = new JLabel("Selamat datang di SIKURSUS");
+        lblWelcome.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblWelcome.setFont(new Font("SansSerif", Font.BOLD, 22));
+        lblWelcome.setForeground(TEXT_ESPRESSO);
 
-        miLogout.addActionListener(this::miLogoutActionPerformed);
-        miTutup.addActionListener(this::miTutupActionPerformed);
+        JLabel lblHint = new JLabel("Pilih menu Master, Transaksi, atau Laporan di bagian atas.");
+        lblHint.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblHint.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblHint.setForeground(TEXT_ESPRESSO);
+        lblHint.setBorder(new EmptyBorder(10, 0, 6, 0));
 
-        menuKeluar.add(miLogout);
-        menuKeluar.addSeparator();
-        menuKeluar.add(miTutup);
+        JLabel lblRightClick = new JLabel("Klik kanan di area ini untuk menu cepat.");
+        lblRightClick.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblRightClick.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lblRightClick.setForeground(TEXT_MOCHA);
+
+        textStack.add(lblWelcome);
+        textStack.add(lblHint);
+        textStack.add(lblRightClick);
+        welcomeCard.add(textStack);
+
+        JPopupMenu quickMenu = buildQuickMenu();
+        welcomeCard.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                showPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                showPopup(e);
+            }
+
+            private void showPopup(MouseEvent e) {
+                if (e.isPopupTrigger()) {
+                    quickMenu.show(welcomeCard, e.getX(), e.getY());
+                }
+            }
+        });
+
+        outerContent.add(welcomeCard, BorderLayout.CENTER);
+        root.add(outerContent, BorderLayout.CENTER);
+    }
+
+    private JMenuBar buildMenuBar() {
+        JMenuBar menuBar = new JMenuBar();
+        menuBar.setBackground(CARD_BROWN);
+        menuBar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_BROWN));
+
+        Font menuFont = new Font("SansSerif", Font.PLAIN, 13);
+
+        JMenu menuMaster = new JMenu("Master");
+        menuMaster.setFont(menuFont);
+        menuMaster.setForeground(TEXT_ESPRESSO);
+
+        JMenu menuTransaksi = new JMenu("Transaksi");
+        menuTransaksi.setFont(menuFont);
+        menuTransaksi.setForeground(TEXT_ESPRESSO);
+
+        JMenu menuLaporan = new JMenu("Laporan");
+        menuLaporan.setFont(menuFont);
+        menuLaporan.setForeground(TEXT_ESPRESSO);
+
+        JMenu menuAkun = new JMenu("Akun");
+        menuAkun.setFont(menuFont);
+        menuAkun.setForeground(TEXT_ESPRESSO);
+
+        JMenuItem itemProfil = new JMenuItem("Profil Saya");
+        itemProfil.setFont(menuFont);
+        itemProfil.addActionListener(e -> bukaProfilSaya());
+
+        JMenuItem itemLogout = new JMenuItem("Logout");
+        itemLogout.setFont(menuFont);
+        itemLogout.addActionListener(e -> logout());
+
+        menuAkun.add(itemProfil);
+        menuAkun.addSeparator();
+        menuAkun.add(itemLogout);
+
+        JMenu menuKeluar = new JMenu("Keluar");
+        menuKeluar.setFont(menuFont);
+        menuKeluar.setForeground(TEXT_ESPRESSO);
+        menuKeluar.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                System.exit(0);
+            }
+        });
 
         menuBar.add(menuMaster);
         menuBar.add(menuTransaksi);
         menuBar.add(menuLaporan);
+        menuBar.add(menuAkun);
         menuBar.add(menuKeluar);
-        setJMenuBar(menuBar);
 
-        // --- MAIN LAYOUT ---
-        JPanel mainPanel = new JPanel(new BorderLayout());
-        mainPanel.setBackground(COLOR_SOFT_BLUE);
-
-        // --- HEADER BAR (USER & ROLE INFO) ---
-        JPanel headerInfoPanel = new JPanel(new BorderLayout());
-        headerInfoPanel.setBackground(COLOR_WHITE);
-        headerInfoPanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 2, 0, COLOR_LIGHT_YELLOW),
-                new EmptyBorder(12, 25, 12, 25)
-        ));
-
-        JPanel titleBox = new JPanel(new GridLayout(2, 1));
-        titleBox.setOpaque(false);
-        lblTitle = new JLabel("SIKURSUS Desktop");
-        lblTitle.setFont(fontTitle);
-        lblTitle.setForeground(COLOR_NAVY);
-
-        lblSubTitle = new JLabel("Sistem Informasi Manajemen Kursus & Pelatihan");
-        lblSubTitle.setFont(fontSubtitle);
-        lblSubTitle.setForeground(COLOR_TEXT_MUTED);
-
-        titleBox.add(lblTitle);
-        titleBox.add(lblSubTitle);
-
-        // User Badge
-        JPanel userBadgePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        userBadgePanel.setOpaque(false);
-
-        JPanel badge = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 8));
-        badge.setBackground(COLOR_LIGHT_YELLOW);
-        badge.setBorder(BorderFactory.createLineBorder(COLOR_NAVY, 1, true));
-
-        JLabel lblUserPrefix = new JLabel("User:");
-        lblUserPrefix.setFont(fontLabelBold);
-        lblUserPrefix.setForeground(COLOR_NAVY);
-
-        lblUser = new JLabel("-");
-        lblUser.setFont(fontLabelPlain);
-        lblUser.setForeground(COLOR_NAVY);
-
-        JLabel lblRolePrefix = new JLabel("| Role:");
-        lblRolePrefix.setFont(fontLabelBold);
-        lblRolePrefix.setForeground(COLOR_NAVY);
-
-        lblRole = new JLabel("-");
-        lblRole.setFont(fontLabelPlain);
-        lblRole.setForeground(COLOR_NAVY);
-
-        badge.add(lblUserPrefix);
-        badge.add(lblUser);
-        badge.add(lblRolePrefix);
-        badge.add(lblRole);
-
-        userBadgePanel.add(badge);
-
-        headerInfoPanel.add(titleBox, BorderLayout.WEST);
-        headerInfoPanel.add(userBadgePanel, BorderLayout.EAST);
-
-        // --- CENTER DASHBOARD AREA ---
-        JPanel centerPanel = new JPanel(new GridBagLayout());
-        centerPanel.setBackground(COLOR_SOFT_BLUE);
-        centerPanel.setBorder(new EmptyBorder(30, 30, 30, 30));
-
-        JPanel summaryCard = new JPanel(new BorderLayout(15, 15));
-        summaryCard.setBackground(COLOR_WHITE);
-        summaryCard.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(COLOR_LIGHT_YELLOW, 2, true),
-                new EmptyBorder(40, 50, 40, 50)
-        ));
-
-        JLabel lblWelcome = new JLabel("Selamat Datang di SIKURSUS Desktop", SwingConstants.CENTER);
-        lblWelcome.setFont(new Font("Poppins", Font.BOLD, 20));
-        lblWelcome.setForeground(COLOR_NAVY);
-
-        JLabel lblDesc = new JLabel("Silakan pilih menu di bagian atas untuk mengelola data master, transaksi, atau laporan.", SwingConstants.CENTER);
-        lblDesc.setFont(new Font("Poppins", Font.PLAIN, 13));
-        lblDesc.setForeground(COLOR_TEXT_MUTED);
-
-        summaryCard.add(lblWelcome, BorderLayout.NORTH);
-        summaryCard.add(lblDesc, BorderLayout.CENTER);
-
-        centerPanel.add(summaryCard);
-
-        mainPanel.add(headerInfoPanel, BorderLayout.NORTH);
-        mainPanel.add(centerPanel, BorderLayout.CENTER);
-
-        setContentPane(mainPanel);
-
-        // --- POPUP MENU ---
-        popupDashboard = new JPopupMenu();
-        miTentang = new JMenuItem("Tentang Aplikasi");
-        miRefresh = new JMenuItem("Refresh");
-
-        miTentang.addActionListener(this::miTentangActionPerformed);
-        miRefresh.addActionListener(e -> repaint());
-
-        popupDashboard.add(miTentang);
-        popupDashboard.add(miRefresh);
-
-        centerPanel.setComponentPopupMenu(popupDashboard);
+        return menuBar;
     }
 
-private ImageIcon loadIcon(String filename) {
-    // Membaca file langsung dari folder Icons di root project
-    String path = "Icons/" + filename;
-    java.io.File file = new java.io.File(path);
-    if (!file.exists()) {
-        System.err.println("File icon tidak ditemukan di: " + file.getAbsolutePath());
-        return null;
-    }
-    ImageIcon originalIcon = new ImageIcon(path);
-    Image scaledImage = originalIcon.getImage().getScaledInstance(18, 18, Image.SCALE_SMOOTH);
-    return new ImageIcon(scaledImage);
-}
-
-    private void applySession() {
-        User user = UserSession.getCurrentUser();
-        if (user == null) {
-            JOptionPane.showMessageDialog(this, "Session tidak ditemukan. Silakan login ulang.");
-            dispose();
-            SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
-            return;
-        }
-
-        lblUser.setText(user.getUsername());
-        lblRole.setText(user.getRole());
-
-        boolean admin = user.isAdmin();
-        miInstruktur.setEnabled(admin);
-        miKursus.setEnabled(admin);
-        miKelas.setEnabled(admin);
-        miPeserta.setEnabled(true);
-        menuTransaksi.setEnabled(true);
-        menuLaporan.setEnabled(true);
+    private JPopupMenu buildQuickMenu() {
+        JPopupMenu popup = new JPopupMenu();
+        JMenuItem itemProfil = new JMenuItem("Profil Saya");
+        itemProfil.addActionListener(e -> bukaProfilSaya());
+        JMenuItem itemLogout = new JMenuItem("Logout");
+        itemLogout.addActionListener(e -> logout());
+        popup.add(itemProfil);
+        popup.add(itemLogout);
+        return popup;
     }
 
-    // --- EVENT HANDLERS ---
-    private void miPesertaActionPerformed(ActionEvent evt) {
-        WindowManager.open(FormPeserta.class, FormPeserta::new);
+    private void bukaProfilSaya() {
+        SwingUtilities.invokeLater(() -> new ProfilSayaFrame().setVisible(true));
     }
 
-    private void miInstrukturActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Modul Instruktur belum tersedia.");
+    private void logout() {
+        UserSession.clear();
+        dispose();
+        SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
     }
 
-    private void miKursusActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Modul Kursus belum tersedia.");
-    }
-
-    private void miKelasActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Modul Kelas belum tersedia.");
-    }
-
-    private void miPendaftaranActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Modul Pendaftaran sedang dikembangkan pada tahap project berikutnya.");
-    }
-
-    private void miPembayaranActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Modul Pembayaran sedang dikembangkan pada tahap project berikutnya.");
-    }
-
-    private void miLaporanPesertaActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Modul laporan diaktifkan pada Pertemuan 12 dengan Jaspersoft Studio.");
-    }
-
-    private void miLaporanPendaftaranActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "Modul laporan diaktifkan pada Pertemuan 12 dengan Jaspersoft Studio.");
-    }
-
-    private void miLogoutActionPerformed(ActionEvent evt) {
-        int pilihan = JOptionPane.showConfirmDialog(this, "Logout dari aplikasi?", "Konfirmasi Logout", JOptionPane.YES_NO_OPTION);
-        if (pilihan == JOptionPane.YES_OPTION) {
-            WindowManager.closeAll();
-            UserSession.clear();
-            dispose();
-            SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
-        }
-    }
-
-    private void miTutupActionPerformed(ActionEvent evt) {
-        int pilihan = JOptionPane.showConfirmDialog(this, "Tutup aplikasi SIKURSUS?", "Konfirmasi", JOptionPane.YES_NO_OPTION);
-        if (pilihan == JOptionPane.YES_OPTION) {
-            System.exit(0);
-        }
-    }
-
-    private void miTentangActionPerformed(ActionEvent evt) {
-        JOptionPane.showMessageDialog(this, "SIKURSUS Desktop\nProject PBO Program Studi Informatika");
+    private String nvl(String val, String fallback) {
+        return (val == null || val.isBlank()) ? fallback : val;
     }
 }

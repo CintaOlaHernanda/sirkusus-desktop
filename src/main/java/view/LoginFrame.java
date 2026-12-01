@@ -1,190 +1,231 @@
 package view;
 
+import Model.User;
 import dao.UserDAO;
 import java.awt.*;
 import java.awt.event.ActionEvent;
-import java.net.URL;
 import java.sql.SQLException;
 import java.util.Arrays;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import model.User;
 import util.UserSession;
 
 public class LoginFrame extends JFrame {
 
+    private static final Color BG_CREAM = new Color(252, 249, 234);
+    private static final Color CARD_CREAM = new Color(254, 252, 241);
+    private static final Color BANNER_GOLD = new Color(243, 198, 56);
+    private static final Color BTN_GOLD = new Color(240, 192, 48);
+    private static final Color BTN_TAUPE = new Color(142, 126, 114);
+    private static final Color TEXT_DARK = new Color(46, 38, 28);
+    private static final Color TEXT_MUTED = new Color(120, 108, 92);
+    private static final Color BORDER_WARM = new Color(226, 214, 178);
+
     private final UserDAO userDAO = new UserDAO();
 
-    // UI Components
     private JTextField txtUsername;
     private JPasswordField pwdPassword;
+    private JButton btnTogglePassword;
     private JButton btnLogin;
     private JButton btnKeluar;
-    private JLabel lblTitle;
-    private JLabel lblSubTitle;
-    private JLabel lblUsername;
-    private JLabel lblPassword;
-
-    // Custom Color Palette
-    private static final Color COLOR_NAVY = new Color(26, 36, 66);         // #1A2442 (Navy Utama)
-    private static final Color COLOR_SOFT_BLUE = new Color(224, 235, 248); // #E0EBF8 (Biru Soft Background)
-    private static final Color COLOR_LIGHT_YELLOW = new Color(254, 243, 199); // #FEF3C7 (Kuning Muda)
-    private static final Color COLOR_WHITE = Color.WHITE;
-    private static final Color COLOR_GRAY_BORDER = new Color(203, 213, 225);
+    private boolean passwordVisible = false;
+    private char defaultEchoChar;
 
     public LoginFrame() {
         initComponents();
-        setLocationRelativeTo(null); // Menampilkan form di tengah layar
+        setLocationRelativeTo(null);
     }
 
     private void initComponents() {
         setTitle("Login - SIKURSUS Desktop");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(420, 560); // Disesuaikan sedikit tingginya agar muat dengan icon logo
-        setResizable(false);
+        setSize(680, 440);
+        setMinimumSize(new Dimension(560, 400));
 
-        // Fonts (Poppins)
-        Font fontTitle = new Font("Poppins", Font.BOLD, 22);
-        Font fontSubtitle = new Font("Poppins", Font.PLAIN, 12);
-        Font fontLabel = new Font("Poppins", Font.BOLD, 13);
-        Font fontInput = new Font("Poppins", Font.PLAIN, 13);
-        Font fontButton = new Font("Poppins", Font.BOLD, 13);
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(BG_CREAM);
+        setContentPane(root);
 
-        // Main Background Panel (Biru Soft)
-        JPanel mainPanel = new JPanel();
-        mainPanel.setBackground(COLOR_SOFT_BLUE);
-        mainPanel.setLayout(new GridBagLayout());
-        mainPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
-        setContentPane(mainPanel);
-
-        // Form Card Panel
-        JPanel cardPanel = new JPanel();
-        cardPanel.setBackground(COLOR_WHITE);
-        cardPanel.setLayout(new BorderLayout());
-        cardPanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(COLOR_LIGHT_YELLOW, 3, true),
-                new EmptyBorder(25, 25, 25, 25)
-        ));
-
-        // Header Panel
+        // Banner Atas
         JPanel headerPanel = new JPanel();
-        headerPanel.setBackground(COLOR_WHITE);
-        headerPanel.setLayout(new BorderLayout(0, 5));
+        headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
+        headerPanel.setBackground(BANNER_GOLD);
+        headerPanel.setBorder(new EmptyBorder(18, 24, 18, 24));
 
-        lblTitle = new JLabel("SIKURSUS Desktop", SwingConstants.CENTER);
-        lblTitle.setFont(fontTitle);
-        lblTitle.setForeground(COLOR_NAVY);
+        JLabel lblTitle = new JLabel("SIKURSUS Desktop");
+        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblTitle.setFont(new Font("SansSerif", Font.BOLD, 28));
+        lblTitle.setForeground(TEXT_DARK);
 
-        // Memasang icon logo di atas teks judul (pastikan file logo.png ada di package view)
-        ImageIcon logoIcon = loadIcon("/view/logo.png");
-        if (logoIcon != null) {
-            lblTitle.setIcon(logoIcon);
-            lblTitle.setHorizontalTextPosition(SwingConstants.CENTER);
-            lblTitle.setVerticalTextPosition(SwingConstants.BOTTOM);
-            lblTitle.setIconTextGap(8);
-        }
+        JLabel lblSubTitle = new JLabel("Sistem Informasi Manajemen Kursus & Pelatihan");
+        lblSubTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblSubTitle.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lblSubTitle.setForeground(TEXT_DARK);
+        lblSubTitle.setBorder(new EmptyBorder(4, 0, 0, 0));
 
-        lblSubTitle = new JLabel("Sistem Informasi Manajemen Kursus & Pelatihan", SwingConstants.CENTER);
-        lblSubTitle.setFont(fontSubtitle);
-        lblSubTitle.setForeground(new Color(100, 116, 139));
+        headerPanel.add(lblTitle);
+        headerPanel.add(lblSubTitle);
+        root.add(headerPanel, BorderLayout.NORTH);
 
-        headerPanel.add(lblTitle, BorderLayout.CENTER);
-        headerPanel.add(lblSubTitle, BorderLayout.SOUTH);
+        // Area Tengah & Kartu Form
+        JPanel centerWrapper = new JPanel(new GridBagLayout());
+        centerWrapper.setBackground(BG_CREAM);
+        centerWrapper.setBorder(new EmptyBorder(24, 36, 28, 36));
 
-        // Form Input Panel
-        JPanel formPanel = new JPanel();
-        formPanel.setBackground(COLOR_WHITE);
-        formPanel.setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(8, 0, 8, 0);
-        gbc.weightx = 1.0;
-
-        // Username Label & Input
-        lblUsername = new JLabel("Username");
-        lblUsername.setFont(fontLabel);
-        lblUsername.setForeground(COLOR_NAVY);
-        gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(lblUsername, gbc);
-
-        txtUsername = new JTextField();
-        txtUsername.setFont(fontInput);
-        txtUsername.setBackground(COLOR_LIGHT_YELLOW);
-        txtUsername.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(COLOR_GRAY_BORDER, 1, true),
-                BorderFactory.createEmptyBorder(8, 10, 8, 10)
+        JPanel cardPanel = new JPanel(new GridBagLayout());
+        cardPanel.setBackground(CARD_CREAM);
+        cardPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER_WARM, 1),
+                new EmptyBorder(24, 36, 24, 36)
         ));
-        gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(txtUsername, gbc);
 
-        // Password Label & Input
-        lblPassword = new JLabel("Password");
-        lblPassword.setFont(fontLabel);
-        lblPassword.setForeground(COLOR_NAVY);
-        gbc.gridx = 0; gbc.gridy = 2;
-        formPanel.add(lblPassword, gbc);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        JLabel lblPrompt = new JLabel("Masukkan akun SIKURSUS", SwingConstants.CENTER);
+        lblPrompt.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblPrompt.setForeground(TEXT_MUTED);
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.gridwidth = 2;
+        gbc.insets = new Insets(0, 8, 16, 8);
+        cardPanel.add(lblPrompt, gbc);
+
+        gbc.gridwidth = 1;
+        gbc.insets = new Insets(8, 8, 8, 12);
+
+        JLabel lblUsername = new JLabel("Username", SwingConstants.RIGHT);
+        lblUsername.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblUsername.setForeground(TEXT_DARK);
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.weightx = 0;
+        cardPanel.add(lblUsername, gbc);
+
+        txtUsername = new JTextField(22);
+        txtUsername.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        txtUsername.setBackground(Color.WHITE);
+        txtUsername.setForeground(TEXT_DARK);
+        txtUsername.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(175, 168, 152), 1),
+                new EmptyBorder(6, 8, 6, 8)
+        ));
+        gbc.gridx = 1;
+        gbc.gridy = 1;
+        gbc.weightx = 1.0;
+        cardPanel.add(txtUsername, gbc);
+
+        JLabel lblPassword = new JLabel("Password", SwingConstants.RIGHT);
+        lblPassword.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblPassword.setForeground(TEXT_DARK);
+        gbc.gridx = 0;
+        gbc.gridy = 2;
+        gbc.weightx = 0;
+        cardPanel.add(lblPassword, gbc);
+
+        JPanel passwordBox = new JPanel(new BorderLayout(0, 0));
+        passwordBox.setBackground(Color.WHITE);
+        passwordBox.setBorder(BorderFactory.createLineBorder(new Color(175, 168, 152), 1));
 
         pwdPassword = new JPasswordField();
-        pwdPassword.setFont(fontInput);
-        pwdPassword.setBackground(COLOR_LIGHT_YELLOW);
-        pwdPassword.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(COLOR_GRAY_BORDER, 1, true),
-                BorderFactory.createEmptyBorder(8, 10, 8, 10)
-        ));
-        gbc.gridx = 0; gbc.gridy = 3;
-        formPanel.add(pwdPassword, gbc);
+        defaultEchoChar = pwdPassword.getEchoChar();
+        pwdPassword.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        pwdPassword.setBackground(Color.WHITE);
+        pwdPassword.setForeground(TEXT_DARK);
+        pwdPassword.setBorder(new EmptyBorder(6, 8, 6, 8));
 
-        // Button Panel
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.setBackground(COLOR_WHITE);
-        buttonPanel.setLayout(new GridLayout(1, 2, 10, 0));
-        buttonPanel.setBorder(new EmptyBorder(15, 0, 0, 0));
+        btnTogglePassword = createEyeToggleButton(() -> {
+            passwordVisible = !passwordVisible;
+            pwdPassword.setEchoChar(passwordVisible ? (char) 0 : defaultEchoChar);
+            btnTogglePassword.repaint();
+        }, () -> passwordVisible);
+
+        passwordBox.add(pwdPassword, BorderLayout.CENTER);
+        passwordBox.add(btnTogglePassword, BorderLayout.EAST);
+
+        gbc.gridx = 1;
+        gbc.gridy = 2;
+        gbc.weightx = 1.0;
+        cardPanel.add(passwordBox, gbc);
+
+        // Tombol Aksi
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
+        actionPanel.setBackground(CARD_CREAM);
 
         btnLogin = new JButton("Login");
-        btnLogin.setFont(fontButton);
-        btnLogin.setBackground(COLOR_NAVY);
-        btnLogin.setForeground(COLOR_WHITE);
+        btnLogin.setPreferredSize(new Dimension(135, 36));
+        btnLogin.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnLogin.setBackground(BTN_GOLD);
+        btnLogin.setForeground(TEXT_DARK);
         btnLogin.setFocusPainted(false);
         btnLogin.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnLogin.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
         btnLogin.addActionListener(this::btnLoginActionPerformed);
 
         btnKeluar = new JButton("Keluar");
-        btnKeluar.setFont(fontButton);
-        btnKeluar.setBackground(COLOR_LIGHT_YELLOW);
-        btnKeluar.setForeground(COLOR_NAVY);
+        btnKeluar.setPreferredSize(new Dimension(135, 36));
+        btnKeluar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnKeluar.setBackground(BTN_TAUPE);
+        btnKeluar.setForeground(Color.WHITE);
         btnKeluar.setFocusPainted(false);
         btnKeluar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnKeluar.setBorder(BorderFactory.createLineBorder(COLOR_NAVY, 1, true));
-        btnKeluar.addActionListener(this::btnKeluarActionPerformed);
+        btnKeluar.addActionListener(e -> System.exit(0));
 
-        buttonPanel.add(btnLogin);
-        buttonPanel.add(btnKeluar);
+        actionPanel.add(btnLogin);
+        actionPanel.add(btnKeluar);
 
-        cardPanel.add(headerPanel, BorderLayout.NORTH);
-        cardPanel.add(formPanel, BorderLayout.CENTER);
-        cardPanel.add(buttonPanel, BorderLayout.SOUTH);
+        GridBagConstraints btnGbc = new GridBagConstraints();
+        btnGbc.gridx = 0;
+        btnGbc.gridy = 3;
+        btnGbc.gridwidth = 2;
+        btnGbc.insets = new Insets(18, 8, 4, 8);
+        btnGbc.anchor = GridBagConstraints.CENTER;
+        cardPanel.add(actionPanel, btnGbc);
 
-        mainPanel.add(cardPanel);
+        GridBagConstraints cardGbc = new GridBagConstraints();
+        cardGbc.gridx = 0;
+        cardGbc.gridy = 0;
+        cardGbc.weightx = 1.0;
+        cardGbc.weighty = 1.0;
+        cardGbc.fill = GridBagConstraints.BOTH;
+        centerWrapper.add(cardPanel, cardGbc);
 
+        root.add(centerWrapper, BorderLayout.CENTER);
         getRootPane().setDefaultButton(btnLogin);
     }
 
-    // Helper untuk Load Icon secara Portable
-    private ImageIcon loadIcon(String path) {
-        if (!path.startsWith("/")) {
-            path = "/" + path;
-        }
-        URL url = getClass().getResource(path);
-        if (url == null) {
-            return null; // Mengembalikan null jika file icon belum ada, agar tidak error
-        }
-        ImageIcon originalIcon = new ImageIcon(url);
-        Image scaledImage = originalIcon.getImage().getScaledInstance(48, 48, Image.SCALE_SMOOTH);
-        return new ImageIcon(scaledImage);
+    static JButton createEyeToggleButton(Runnable onToggle, java.util.function.BooleanSupplier isShown) {
+        JButton btn = new JButton() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth();
+                int h = getHeight();
+                int cx = w / 2;
+                int cy = h / 2;
+
+                g2.setColor(new Color(88, 74, 56));
+                g2.setStroke(new BasicStroke(1.8f));
+                g2.drawOval(cx - 10, cy - 6, 20, 12);
+                g2.fillOval(cx - 3, cy - 3, 6, 6);
+
+                if (isShown.getAsBoolean()) {
+                    g2.drawLine(cx - 9, cy + 6, cx + 9, cy - 6);
+                }
+                g2.dispose();
+            }
+        };
+        btn.setPreferredSize(new Dimension(38, 30));
+        btn.setBackground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, new Color(210, 202, 184)));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.addActionListener(e -> onToggle.run());
+        return btn;
     }
 
-    // Event Handler Tombol Login
     private void btnLoginActionPerformed(ActionEvent evt) {
         String username = txtUsername.getText().trim();
         char[] password = pwdPassword.getPassword();
@@ -215,8 +256,7 @@ public class LoginFrame extends JFrame {
 
             UserSession.setCurrentUser(user);
             dispose();
-            SwingUtilities.invokeLater(
-                    () -> new DashboardFrame().setVisible(true));
+            SwingUtilities.invokeLater(() -> new DashboardFrame().setVisible(true));
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this,
                     "Tidak dapat mengakses database: " + ex.getMessage(),
@@ -229,8 +269,7 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    // Event Handler Tombol Keluar
-    private void btnKeluarActionPerformed(ActionEvent evt) {
-        System.exit(0);
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
     }
 }

@@ -1,61 +1,87 @@
 package util;
 
-import java.security.GeneralSecurityException;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.security.spec.InvalidKeySpecException;
 import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-public final class PasswordUtil {
+public class PasswordUtil {
+
     private static final String ALGORITHM = "PBKDF2WithHmacSHA256";
-    private static final int ITERATIONS = 120000;
+    private static final int ITERATIONS = 65536;
     private static final int KEY_LENGTH = 256;
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int SALT_LENGTH = 16;
 
-    private PasswordUtil() {}
+    private PasswordUtil() {
+    }
 
-    public static String hash(char[] password) {
-        byte[] salt = new byte[16];
-        RANDOM.nextBytes(salt);
-        PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATIONS, KEY_LENGTH);
+    // Menghasilkan hash dengan format: iterations:saltBase64:hashBase64
+    public static String hashPassword(String plainPassword) {
+        if (plainPassword == null) {
+            throw new IllegalArgumentException("Password tidak boleh null");
+        }
+        byte[] salt = new byte[SALT_LENGTH];
+        new SecureRandom().nextBytes(salt);
+
+        byte[] hash = pbkdf2(plainPassword.toCharArray(), salt, ITERATIONS, KEY_LENGTH);
+        return ITERATIONS + ":" +
+               Base64.getEncoder().encodeToString(salt) + ":" +
+               Base64.getEncoder().encodeToString(hash);
+    }
+
+    // Memverifikasi password input terhadap hash tersimpan di database
+    public static boolean verifyPassword(String plainPassword, String storedHash) {
+        if (plainPassword == null || storedHash == null || storedHash.isBlank()) {
+            return false;
+        }
+
+        // Jika hash tersimpan memakai format PBKDF2 kita
+        String[] parts = storedHash.split(":");
+        if (parts.length == 3) {
+            try {
+                int iterations = Integer.parseInt(parts[0]);
+                byte[] salt = Base64.getDecoder().decode(parts[1]);
+                byte[] expectedHash = Base64.getDecoder().decode(parts[2]);
+                byte[] actualHash = pbkdf2(plainPassword.toCharArray(), salt, iterations, expectedHash.length * 8);
+                return MessageDigest.isEqual(expectedHash, actualHash);
+            } catch (IllegalArgumentException ex) {
+                return false;
+            }
+        }
+
+        // Fallback jika di database lama ada hash SHA-256 hex biasa
+        String sha256Hex = sha256Hex(plainPassword);
+        return MessageDigest.isEqual(
+            sha256Hex.toLowerCase().getBytes(StandardCharsets.UTF_8),
+            storedHash.trim().toLowerCase().getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    private static byte[] pbkdf2(char[] password, byte[] salt, int iterations, int keyLength) {
         try {
-            byte[] hash = SecretKeyFactory.getInstance(ALGORITHM)
-                    .generateSecret(spec)
-                    .getEncoded();
-            return ITERATIONS + ":"
-                    + Base64.getEncoder().encodeToString(salt) + ":"
-                    + Base64.getEncoder().encodeToString(hash);
-        } catch (GeneralSecurityException ex) {
-            throw new IllegalStateException("Gagal membuat password hash", ex);
-        } finally {
-            spec.clearPassword();
+            PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, keyLength);
+            SecretKeyFactory skf = SecretKeyFactory.getInstance(ALGORITHM);
+            return skf.generateSecret(spec).getEncoded();
+        } catch (NoSuchAlgorithmException | InvalidKeySpecException ex) {
+            throw new IllegalStateException("Gagal melakukan hashing password", ex);
         }
     }
 
-    public static boolean verify(char[] password, String stored) {
-        if (stored == null || stored.isBlank()) {
-            return false;
-        }
-        String[] parts = stored.split(":");
-        if (parts.length != 3) {
-            return false;
-        }
+    private static String sha256Hex(String input) {
         try {
-            int iterations = Integer.parseInt(parts[0]);
-            byte[] salt = Base64.getDecoder().decode(parts[1]);
-            byte[] expected = Base64.getDecoder().decode(parts[2]);
-            PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, expected.length * 8);
-            try {
-                byte[] actual = SecretKeyFactory.getInstance(ALGORITHM)
-                        .generateSecret(spec)
-                        .getEncoded();
-                return MessageDigest.isEqual(expected, actual);
-            } finally {
-                spec.clearPassword();
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
             }
-        } catch (IllegalArgumentException | GeneralSecurityException ex) {
-            return false;
+            return sb.toString();
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 tidak tersedia", ex);
         }
     }
 }

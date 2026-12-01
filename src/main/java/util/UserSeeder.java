@@ -24,7 +24,7 @@ public final class UserSeeder {
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
-            ps.setString(2, PasswordUtil.hash(password));
+            ps.setString(2, PasswordUtil.hashPassword(new String(password)));
             ps.setString(3, role);
             ps.executeUpdate();
         } finally {
