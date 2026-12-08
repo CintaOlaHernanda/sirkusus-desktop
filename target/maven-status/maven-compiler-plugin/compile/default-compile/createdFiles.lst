@@ -4,6 +4,7 @@ latihan\LatihanBiayaKursus.class
 dao\PesertaDAO.class
 view\PendaftaranFrame.class
 app\Main.class
+dao\PembayaranDAO.class
 view\FormPendaftaranAwal$1.class
 view\DashboardFrame.class
 view\MasterPeserta.class

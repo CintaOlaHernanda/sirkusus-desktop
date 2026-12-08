@@ -1,17 +1,24 @@
 package view;
 
 import config.Database;
+import dao.PembayaranDAO;
 import java.awt.*;
 import java.awt.event.*;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
+import net.sf.jasperreports.engine.JasperFillManager;
+import net.sf.jasperreports.engine.JasperPrint;
+import net.sf.jasperreports.view.JasperViewer;
 import report.ReportService;
 
 public class PembayaranFrame extends JFrame {
@@ -34,7 +41,7 @@ public class PembayaranFrame extends JFrame {
 
     public PembayaranFrame() {
         setTitle("Transaksi Pembayaran & Laporan Periode - SIKURSUS Desktop");
-        setSize(880, 680);
+        setSize(940, 680);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         getContentPane().setBackground(CREAM_BG);
@@ -112,16 +119,19 @@ public class PembayaranFrame extends JFrame {
         JButton btnUbah = createStyledButton("Ubah", MED_BROWN);
         JButton btnHapus = createStyledButton("Hapus", new Color(153, 51, 51));
         JButton btnReset = createStyledButton("Reset", SOFT_BROWN);
+        JButton btnCetakKuitansi = createStyledButton("Cetak Kuitansi", GOLD_BTN);
 
         btnSimpan.addActionListener(e -> simpanData());
         btnUbah.addActionListener(e -> ubahData());
         btnHapus.addActionListener(e -> hapusData());
         btnReset.addActionListener(e -> resetForm());
+        btnCetakKuitansi.addActionListener(this::btnCetakKuitansiActionPerformed);
 
         pnlBtnRow.add(btnSimpan);
         pnlBtnRow.add(btnUbah);
         pnlBtnRow.add(btnHapus);
         pnlBtnRow.add(btnReset);
+        pnlBtnRow.add(btnCetakKuitansi);
 
         gbc.gridx = 1;
         gbc.gridy = 5;
@@ -186,13 +196,14 @@ public class PembayaranFrame extends JFrame {
             public void mouseClicked(MouseEvent e) {
                 int selectedRow = tblPembayaran.getSelectedRow();
                 if (selectedRow != -1) {
-                    selectedIdPembayaran = Integer.parseInt(tableModel.getValueAt(selectedRow, 0).toString());
-                    txtTanggalBayar.setText(tableModel.getValueAt(selectedRow, 1).toString());
-                    String nimPeserta = tableModel.getValueAt(selectedRow, 2).toString();
+                    int modelRow = tblPembayaran.convertRowIndexToModel(selectedRow);
+                    selectedIdPembayaran = Integer.parseInt(tableModel.getValueAt(modelRow, 0).toString());
+                    txtTanggalBayar.setText(tableModel.getValueAt(modelRow, 1).toString());
+                    String nimPeserta = tableModel.getValueAt(modelRow, 2).toString();
                     pilihItemComboByNim(cmbPendaftaran, nimPeserta);
-                    txtNominal.setText(tableModel.getValueAt(selectedRow, 5).toString());
-                    cmbMetode.setSelectedItem(tableModel.getValueAt(selectedRow, 6).toString());
-                    cmbStatus.setSelectedItem(tableModel.getValueAt(selectedRow, 7).toString());
+                    txtNominal.setText(tableModel.getValueAt(modelRow, 5).toString());
+                    cmbMetode.setSelectedItem(tableModel.getValueAt(modelRow, 6).toString());
+                    cmbStatus.setSelectedItem(tableModel.getValueAt(modelRow, 7).toString());
                 }
             }
         });
@@ -356,6 +367,96 @@ public class PembayaranFrame extends JFrame {
             ReportService.cetakPembayaran(tanggalAwal, tanggalAkhir);
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, "Format tanggal harus yyyy-MM-dd (contoh: 2026-11-01).");
+        }
+    }
+
+    private void btnCetakKuitansiActionPerformed(ActionEvent evt) {
+        cetakKuitansi();
+    }
+
+    private void cetakKuitansi() {
+        int selectedRow = tblPembayaran.getSelectedRow();
+        int idPembayaran = -1;
+
+        if (selectedRow != -1) {
+            int modelRow = tblPembayaran.convertRowIndexToModel(selectedRow);
+            Object nilaiId = tableModel.getValueAt(modelRow, 0);
+            if (nilaiId != null) {
+                try {
+                    idPembayaran = Integer.parseInt(nilaiId.toString().trim());
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(
+                        this,
+                        "Format ID pembayaran tidak sesuai: " + nilaiId,
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE
+                    );
+                    return;
+                }
+            }
+        } else if (selectedIdPembayaran != -1) {
+            idPembayaran = selectedIdPembayaran;
+        }
+
+        if (idPembayaran == -1) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Silakan pilih satu data pembayaran pada tabel terlebih dahulu.",
+                "Peringatan",
+                JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        PembayaranDAO pembayaranDAO = new PembayaranDAO();
+        if (!pembayaranDAO.isPembayaranExists(idPembayaran)) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Data pembayaran dengan ID " + idPembayaran + " tidak ditemukan.",
+                "Info",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        try (Connection conn = Database.getConnection();
+             InputStream reportStream = getClass().getResourceAsStream("/report/kuitansi_pembayaran.jasper")) {
+
+            if (reportStream == null) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "File /report/kuitansi_pembayaran.jasper tidak ditemukan.",
+                    "Error Report",
+                    JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            Map<String, Object> params = new HashMap<>();
+            params.put("P_ID_PEMBAYARAN", idPembayaran);
+
+            JasperPrint jasperPrint = JasperFillManager.fillReport(reportStream, params, conn);
+
+            if (jasperPrint.getPages().isEmpty()) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Kuitansi kosong untuk ID pembayaran " + idPembayaran + ".",
+                    "Info",
+                    JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
+            }
+
+            JasperViewer.viewReport(jasperPrint, false);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(
+                this,
+                "Gagal mencetak kuitansi: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE
+            );
         }
     }
 
